@@ -5,22 +5,18 @@ from langchain_huggingface import HuggingFaceEndpointEmbeddings
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_community.vectorstores import Chroma
 import chromadb
+from langchain_cohere import CohereEmbeddings
 
 # Define where the database will live on your server
 DB_PATH = "vectorstore/insurance_db"
 
 def get_embedding_model():
-    """Initializes and returns the HuggingFace embedding model."""
-    print("Loading HuggingFace Cloud Embeddings (Zero RAM footprint!)...")
-    # Using the exact model from your notebook's vector DB creation step
-    # return HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
-    # return GoogleGenerativeAIEmbeddings(model="models/gemini-embedding-2")
-    return HuggingFaceEndpointEmbeddings(
-        model="sentence-transformers/all-MiniLM-L6-v2",
-        task="feature-extraction",
-        huggingfacehub_api_token=os.environ.get("HF_TOKEN")
+    """Initializes and returns the Cohere cloud embedding model."""
+    print("Loading Cohere Cloud Embeddings (Zero RAM footprint!)...")
+    return CohereEmbeddings(
+        model="embed-english-light-v3.0",
+        cohere_api_key=os.environ.get("COHERE_API_KEY")
     )
-
 
 def create_vector_db(clean_chunks):
     """

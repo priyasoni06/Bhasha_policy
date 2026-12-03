@@ -20,3 +20,5 @@ chromadb
 pypdf
 pdf2image
 pytesseract
+
+langchain-cohere
