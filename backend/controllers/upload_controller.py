@@ -43,22 +43,25 @@ def process_upload(file):
         # Run the agent to get the JSON dictionary (PASS THE FILENAME HERE)
         ui_data = run_analyze_agent(sample_text, filename_hint=filename)
 
-        # --- Fallbacks for missing / "Not specified" metadata ---
-        clean_name = filename.rsplit(".", 1)[0].replace("_", " ").replace("-", " ").title()
-        
-        for key in ["policy_name", "name", "title"]:
-            if key in ui_data and (not ui_data[key] or str(ui_data[key]).strip().lower() == "not specified"):
-                ui_data[key] = clean_name
+        # --- Dynamic fallbacks (handles both snake_case and camelCase keys) ---
+        if isinstance(ui_data, dict):
+            clean_name = filename.rsplit(".", 1)[0].replace("_", " ").replace("-", " ").title()
+            total_pages = len(documents)
 
-        # Inject actual page count from the PDF loader
-        total_pages = len(documents)
-        ui_data["pages"] = total_pages
-        ui_data["page_count"] = total_pages
+            for key, val in list(ui_data.items()):
+                if not val or str(val).strip().lower() == "not specified":
+                    k_lower = key.lower()
+                    if any(w in k_lower for w in ["name", "title", "plan"]):
+                        ui_data[key] = clean_name
+                    elif "page" in k_lower:
+                        ui_data[key] = total_pages
+                    else:
+                        ui_data[key] = "See Policy Schedule"
 
-        # Cleaner label for generic policy wordings without personal figures
-        for field in ["premium", "sum_insured"]:
-            if field in ui_data and (not ui_data[field] or str(ui_data[field]).strip().lower() == "not specified"):
-                ui_data[field] = "See Policy Schedule"
+            # Ensure page count is populated under common frontend key names
+            for page_key in ["pages", "page_count", "pageCount", "total_pages", "totalPages"]:
+                if page_key not in ui_data or not ui_data[page_key]:
+                    ui_data[page_key] = total_pages
 
         return jsonify({
             'status': 'success',
