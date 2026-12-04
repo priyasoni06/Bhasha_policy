@@ -40,21 +40,33 @@ def process_upload(file):
         # Grab the text from the first 5 chunks (plenty of info for summary & evidence)
         sample_text = "\n".join([chunk.page_content for chunk in chunks[:5]])
         
-        # Run the agent to get the JSON dictionary
-        # ui_data = run_analyze_agent(sample_text)
-
-        # Grab the text from the first 5 chunks (plenty of info for summary & evidence)
-        sample_text = "\n".join([chunk.page_content for chunk in chunks[:5]])
-        
         # Run the agent to get the JSON dictionary (PASS THE FILENAME HERE)
         ui_data = run_analyze_agent(sample_text, filename_hint=filename)
+
+        # --- Fallbacks for missing / "Not specified" metadata ---
+        clean_name = filename.rsplit(".", 1)[0].replace("_", " ").replace("-", " ").title()
         
+        for key in ["policy_name", "name", "title"]:
+            if key in ui_data and (not ui_data[key] or str(ui_data[key]).strip().lower() == "not specified"):
+                ui_data[key] = clean_name
+
+        # Inject actual page count from the PDF loader
+        total_pages = len(documents)
+        ui_data["pages"] = total_pages
+        ui_data["page_count"] = total_pages
+
+        # Cleaner label for generic policy wordings without personal figures
+        for field in ["premium", "sum_insured"]:
+            if field in ui_data and (not ui_data[field] or str(ui_data[field]).strip().lower() == "not specified"):
+                ui_data[field] = "See Policy Schedule"
+
         return jsonify({
             'status': 'success',
             'message': f'Policy document "{filename}" successfully processed and vectorized!',
-            'filename': filename,          # Fixed variable typo
-            'analysis': ui_data            # Injected dynamic payload
+            'filename': filename,
+            'analysis': ui_data
         }), 200
+        
         
     except Exception as e:
         print(f"Error during upload processing: {e}")
@@ -62,3 +74,5 @@ def process_upload(file):
             'status': 'error',
             'message': f'Failed to process upload: {str(e)}'
         }), 500
+
+    

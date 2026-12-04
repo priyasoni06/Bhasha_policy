@@ -1,3 +1,4 @@
+# =========== NEED TO UPDATE THIS FILE ==========================
 import os
 import google.generativeai as genai
 from groq import Groq
@@ -22,12 +23,11 @@ def call_ai_model(prompt: str, json_mode: bool = False):
     
     except Exception as e:
         print(f"Gemini exhausted or failed: {e}. Falling back to Groq...")
-        
-        # 2. Fallback to Groq
+        # 2. Fallback to Groq 
         try:
             client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
             response = client.chat.completions.create(
-                model="openai/gpt-oss-120b",
+                model="openai/gpt-oss-120b", ## Changed it to the Open_ai
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0.0
             )
